@@ -104,6 +104,36 @@ table.p td:first-child{font-weight:750;color:var(--acc);width:38px}
 .viewer{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
 .viewer img{flex:1;object-fit:contain;width:100%;min-height:0}
 .viewer .bar{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#000}
+
+.v3d{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.v3d-top{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.v3d-title{flex:1;font-weight:750;font-size:18px}
+.v3d-x,.v3d-reset{border:0;background:var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:600 15px inherit}
+.v3d-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
+.v3d-tabs::-webkit-scrollbar{display:none}
+.v3d-tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 12px;font:600 14px inherit}
+.v3d-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.v3d-canvas{flex:1;min-height:0;position:relative;touch-action:none}
+.v3d-canvas canvas{width:100%!important;height:100%!important;display:block}
+.v3d-info{position:absolute;left:12px;right:12px;top:calc(110px + env(safe-area-inset-top));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.v3d-iname{font-weight:750}
+.v3d-idesc{font-size:14px;color:var(--mute);margin-top:2px}
+.v3d-ig{margin-top:8px;border:0;background:var(--acc2);color:var(--acc);border-radius:10px;padding:8px 12px;font:600 14px inherit}
+.v3d-bottom{background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.v3d-steptxt{font-size:15px;min-height:44px}
+.v3d-ctl{display:flex;align-items:center;gap:8px;margin-top:8px}
+.v3d-ctl .v3d-count{flex:1;text-align:center;font-weight:650;color:var(--mute)}
+.v3d-prev,.v3d-next{width:52px;height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:700 24px/1 inherit}
+.v3d-prev:disabled,.v3d-next:disabled{opacity:.35}
+.v3d-all{border:0;border-radius:12px;background:var(--acc2);color:var(--acc);font:600 14px inherit;padding:0 12px;height:44px}
+.v3d-hint{font-size:11px;color:var(--mute);margin-top:6px;text-align:center}
+.cards3d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.cards3d button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 12px;text-align:left;font:600 15px inherit}
+.cards3d button span{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
+.annot{position:relative;margin-top:8px;border-radius:12px;overflow:hidden}
+.annot img{width:100%;display:block}
+.annot .mk{position:absolute;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.annot.edit{outline:3px dashed var(--acc);outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -406,7 +436,8 @@ function delOdo(id) { if (!confirm('Supprimer ce relevé ?')) return; S.odo = S.
 function vBook() {
   if (view.sub) return vGuide(view.sub);
   setHeader('Fiches atelier');
-  $('#app').innerHTML = `<p class="sm mute" style="margin:0 4px">Démontage, réglages et diagnostic, pas à pas. Les schémas sont simplifiés : ils montrent l'ordre et la logique des pièces.</p>` +
+  $('#app').innerHTML = `<div class="sec" style="margin-top:4px">Vues 3D</div><div class="cards3d">${A3D.map(([k, t, d]) => `<button onclick="open3d('${k}')">🧊 ${t}<span>${d}</span></button>`).join('')}</div>
+  <p class="sm mute" style="margin:0 4px">Démontage, réglages et diagnostic, pas à pas. Schémas et 3D sont des vues techniques simplifiées : ils montrent l'ordre et la logique des pièces.</p>` +
     GUIDE_CATS.map(c => `<div class="sec">${c}</div><div class="list">${GUIDES.filter(g => g.cat === c).map(g => `<div class="item" onclick="openGuide('${g.id}')"><div class="grow"><div class="t">${esc(g.title)}</div><div class="s">${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)} · ${esc(g.time)}</div></div><span class="chev">›</span></div>`).join('')}</div>`).join('');
 }
 function openGuide(id) { go('book', id); }
@@ -420,7 +451,9 @@ function vGuide(id) {
     <h1 style="font-size:26px;margin:4px 4px 2px;letter-spacing:-.3px">${esc(g.title)}</h1>
     <div class="tags" style="margin:6px 4px"><span class="chip c-cond">Difficulté ${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)}</span><span class="chip c-cond">⏱ ${esc(g.time)}</span></div>
     <div class="card">${esc(g.intro)}</div>
-    ${g.svg && SVG[g.svg] ? `<div class="card"><h2>Schéma</h2>${SVG[g.svg]}</div>` : ''}
+    ${G3D[id] ? `<button class="btn full" style="margin:6px 0" onclick="open3d('${G3D[id]}')">🧊 Voir en 3D, étape par étape</button>` : ''}
+    ${id === 'anatomie' ? `<div class="card"><h2>Ta trottinette en vrai</h2><div id="annot"></div><div class="btns"><label class="btn sec2">📷 Photo<input type="file" accept="image/*" hidden onchange="pickMain(this)"></label><span id="annotbtns" hidden><button class="btn ghost" id="annotedit" onclick="toggleAnnot()">Ajouter des repères</button></span></div></div>` : ''}
+    ${g.svg && SVG[g.svg] ? `<div class="card"><h2>Schéma de principe</h2>${SVG[g.svg]}</div>` : ''}
     ${g.table ? `<div class="card"><table class="p">${g.table.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b><div class="sm mute">${esc(r[2])}</div></td></tr>`).join('')}</table></div>` : ''}
     ${g.tools.length ? `<div class="card"><h2>Outils et fournitures</h2>${g.tools.map(t => `<div>• ${esc(t)}</div>`).join('')}</div>` : ''}
     ${g.warn.map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('')}
@@ -431,7 +464,7 @@ function vGuide(id) {
       <div class="btns"><label class="btn sec2">📷 Ajouter une photo<input type="file" accept="image/*" multiple hidden onchange="pickPhotos('${id}',this)"></label></div></div>
     ${linked.length ? `<div class="sec">Tâches liées</div><div class="list">${linked.map(t => taskRow(t, status(t))).join('')}</div>` : ''}
     <div class="btns"><button class="btn full" onclick="sheetLog(null${linked[0] ? `,'${linked[0].id}'` : ''})">✓ Noter cette intervention</button></div>`;
-  showPhotos(id);
+  showPhotos(id); if (id === 'anatomie') { annotEdit = false; showMainPhoto(); }
 }
 function toggleStep(id, i, el) { const ds = doneSteps[id]; ds.has(i) ? ds.delete(i) : ds.add(i); el.classList.toggle('done'); }
 const urls = [];
@@ -454,6 +487,41 @@ function viewPhoto(pid, gid, u) {
   v.querySelector('#vc').onclick = () => v.remove();
   v.querySelector('#vd').onclick = async () => { if (!confirm('Supprimer cette photo ?')) return; await delPhoto(pid); v.remove(); showPhotos(gid); };
 }
+
+
+/* =============== Vues 3D =============== */
+const G3D = { 'roue-av': 'roue', 'roue-ar': 'roue', jante: 'roue', roulements: 'roue', pneus: 'roue', freins: 'frein', plaquettes: 'frein', colonne: 'pliage', deck: 'deck', batterie: 'deck', etancheite: 'deck', anatomie: 'ensemble', visserie: 'ensemble', suspensions: 'ensemble' };
+const A3D = [['ensemble', 'Vue d\'ensemble', 'Toutes les pièces'], ['roue', 'Roue avant', 'Démontage et pneu'], ['frein', 'Frein à disque', 'Étrier et plaquettes'], ['pliage', 'Colonne et pliage', 'Jeu et vis'], ['deck', 'Intérieur du deck', 'Batterie, contrôleurs']];
+async function open3d(k) {
+  try { const m = await import('./viewer3d.js'); m.open3D(k, { openGuide: id => openGuide(id) }); }
+  catch (e) { console.error(e); toast('Vue 3D indisponible sur cet appareil'); }
+}
+
+/* =============== Photo annotée =============== */
+let annotEdit = false;
+async function showMainPhoto() {
+  const box = $('#annot'); if (!box) return;
+  const ps = await photosFor('__main'); const p = ps.sort((a, b) => b.id.localeCompare(a.id))[0];
+  if (!p) { box.innerHTML = '<div class="empty sm">Aucune photo. Prends ta trottinette de profil, bien éclairée.</div>'; $('#annotbtns').hidden = true; return; }
+  const u = URL.createObjectURL(p.blob); urls.push(u);
+  box.innerHTML = `<div class="annot ${annotEdit ? 'edit' : ''}" id="annimg"><img src="${u}" alt="">${(S.annot || []).map(a => `<div class="mk" style="left:${a.x}%;top:${a.y}%" data-id="${a.id}">${esc(a.t)}</div>`).join('')}</div>`;
+  $('#annotbtns').hidden = false; $('#annotedit').textContent = annotEdit ? 'Terminer' : 'Ajouter des repères';
+  $('#annimg').onclick = e => {
+    const mk = e.target.closest('.mk');
+    if (mk) { const a = S.annot.find(x => x.id === mk.dataset.id); if (annotEdit) { if (confirm(`Supprimer le repère « ${a.t} » ?`)) { S.annot = S.annot.filter(x => x !== a); save(); showMainPhoto(); } } else toast(a.t); return; }
+    if (!annotEdit) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width * 100), y = ((e.clientY - r.top) / r.height * 100);
+    const t = prompt('Nom de la pièce à cet endroit :', ''); if (!t || !t.trim()) return;
+    S.annot = [...(S.annot || []), { id: uid(), x: +x.toFixed(1), y: +y.toFixed(1), t: t.trim().slice(0, 40) }]; save(); showMainPhoto();
+  };
+}
+async function pickMain(input) {
+  const f = input.files[0]; if (!f) return;
+  try { for (const p of await photosFor('__main')) await delPhoto(p.id); await addPhoto('__main', f); toast('Photo enregistrée'); } catch (e) { toast('Impossible d\'enregistrer la photo'); }
+  input.value = ''; showMainPhoto();
+}
+function toggleAnnot() { annotEdit = !annotEdit; if (annotEdit) toast('Touche la photo pour placer un repère'); showMainPhoto(); }
 
 /* =============== Plus =============== */
 function vMore() {
@@ -489,9 +557,11 @@ function vBike() {
       <label class="f">Notes (références de pièces, tailles de vis…)</label><textarea id="cno">${esc(c.notes)}</textarea>
       <div class="btns"><button class="btn" onclick="saveBike()">Enregistrer</button></div>
     </div>
+    <div class="card"><h2>Ta trottinette en vrai</h2><div class="sm mute">Ta propre photo, avec tes repères posés sur les vraies pièces.</div><div id="annot"></div><div class="btns"><label class="btn sec2">📷 Photo<input type="file" accept="image/*" hidden onchange="pickMain(this)"></label><span id="annotbtns" hidden><button class="btn ghost" id="annotedit" onclick="toggleAnnot()">Ajouter des repères</button></span></div></div>
     <div class="card"><h2>Fiche technique</h2><table class="p">${[...SPECS[c.version] || SPECS.dual, ...SPECS_COMMON].map(r => `<tr><td style="width:auto;color:var(--mute);font-weight:600">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
     <div class="sm mute" style="margin-top:6px">Valeurs annoncées par les revendeurs, elles varient un peu selon l'année de fabrication.</div></div>
     ${c.purchase ? `<div class="card sm">Achetée il y a <b>${Math.max(0, Math.round(ddiff(c.purchase, today()) / 30.4))} mois</b>.</div>` : ''}`;
+  annotEdit = false; showMainPhoto();
 }
 function saveBike() {
   Object.assign(S.config, { name: $('#cn').value.trim() || 'Ma Speedway 5', version: $('#cv').value, suspension: $('#cs').value, purchase: $('#cp').value, serial: $('#cr').value.trim(), dealer: $('#cd').value.trim(), notes: $('#cno').value });
