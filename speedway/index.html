@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carnet Speedway 5</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Speedway 5">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f3f4f6; --card:#fff; --ink:#15171a; --mute:#6b7078; --line:#e3e5e9;
+  --acc:#e2541c; --acc2:#fde8df; --ok:#1f8a4c; --okb:#e3f4ea; --warn:#b26a00; --warnb:#fdf0d8;
+  --bad:#c62828; --badb:#fbe3e3; --info:#3b5bdb; --infob:#e6ebff;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#111214; --card:#1c1d21; --ink:#eceef1; --mute:#9aa0a8; --line:#2c2e33;
+    --acc:#ff7a45; --acc2:#3a2219; --ok:#4cc27e; --okb:#173023; --warn:#f0b04a; --warnb:#33270f;
+    --bad:#ff6b6b; --badb:#3a1b1b; --info:#8ea2ff; --infob:#1e2442; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 18px 8px;display:flex;align-items:center;gap:10px}
+header h1{font-size:28px;margin:0;font-weight:750;letter-spacing:-.4px;flex:1}
+header .back{font-size:17px;color:var(--acc);background:none;border:0;padding:4px 0;font-weight:600}
+main{padding:0 14px 20px}
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin:10px 0;border:1px solid var(--line)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:0 0 8px;font-weight:650}
+.big{font-size:34px;font-weight:750;letter-spacing:-.5px}
+.mute{color:var(--mute)} .sm{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.list{background:var(--card);border-radius:var(--r);border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.item:first-child{border-top:0}
+.item .t{font-weight:600}
+.item .s{font-size:13px;color:var(--mute)}
+.chev{color:var(--mute);font-size:20px}
+.chip{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.c-late{background:var(--badb);color:var(--bad)} .c-soon{background:var(--warnb);color:var(--warn)}
+.c-ok{background:var(--okb);color:var(--ok)} .c-never{background:var(--infob);color:var(--info)} .c-cond{background:var(--line);color:var(--mute)}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:20px 4px 4px;font-weight:650}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font:600 16px/1 inherit;background:var(--acc);color:#fff;cursor:pointer}
+.btn.sec2{background:var(--acc2);color:var(--acc)}
+.btn.ghost{background:var(--line);color:var(--ink)}
+.btn.danger{background:var(--badb);color:var(--bad)}
+.btn.full{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:600 11px/1.2 inherit;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h3{margin:4px 0 12px;font-size:20px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;font:16px inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.checks{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:260px;overflow:auto}
+.checks label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:15px}
+.checks label:first-child{border-top:0}
+.checks input{width:20px;height:20px;accent-color:var(--acc)}
+.schema{width:100%;height:auto;display:block;margin:6px 0}
+.schema .part{fill:none;stroke:var(--ink);stroke-width:2}
+.schema .thick{stroke-width:6;stroke-linecap:round}
+.schema .fill{fill:var(--acc2)} .schema .fill2{fill:var(--line)}
+.schema .disc{stroke:var(--acc);stroke-width:2.5}
+.schema .axe{stroke:var(--mute);stroke-dasharray:4 4;stroke-width:1.5}
+.schema .cable{fill:none;stroke:var(--info);stroke-width:2;stroke-dasharray:6 3}
+.schema .ld{stroke:var(--mute);stroke-width:1}
+.schema .dot{fill:var(--acc)}
+.schema .tx{fill:var(--ink);font-size:11px;font-weight:600}
+.schema .tx.c{text-anchor:middle}
+ol.steps{padding:0;margin:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;background:var(--acc2);color:var(--acc);font-weight:750;display:flex;align-items:center;justify-content:center;font-size:14px}
+ol.steps li.done{opacity:.45} ol.steps li.done::before{content:"✓";background:var(--okb);color:var(--ok)}
+.warn{background:var(--badb);color:var(--bad);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.tip{background:var(--infob);color:var(--info);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+table.p{width:100%;border-collapse:collapse;font-size:14px}
+table.p td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+table.p td:first-child{font-weight:750;color:var(--acc);width:38px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--mute)}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:2px;margin:8px 0}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font:600 14px inherit;color:var(--ink)}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:40;font-size:14px}
+.viewer{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+.viewer img{flex:1;object-fit:contain;width:100%;min-height:0}
+.viewer .bar{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#000}
+</style>
+</head>
+<body>
+<header id="hdr"><h1 id="title">Speedway 5</h1></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script src="guides.js"></script>
+<script>
+'use strict';
+/* =============== Données (stockées uniquement sur cet appareil) =============== */
+const KEY = 'carnet-speedway5-v1';
+const DEFAULT_TASKS = [
+  ['pression', 'Pression des pneus (3 bar)', 'Roues', 7, 0, 'pneus'],
+  ['pneus-etat', 'Usure et état des pneus', 'Roues', 30, 300, 'pneus'],
+  ['colonne', 'Jeu de colonne et pliage', 'Châssis', 14, 150, 'colonne'],
+  ['visserie', 'Tournée de visserie (frein filet)', 'Châssis', 30, 300, 'visserie'],
+  ['poignees', 'Jeu des poignées pliantes', 'Châssis', 60, 0, 'poignees'],
+  ['potence4', 'Les 4 vis sous la potence', 'Châssis', 180, 1500, 'colonne'],
+  ['freins', 'Réglage et test des freins', 'Freins', 30, 300, 'freins'],
+  ['plaquettes-ctrl', 'Usure des plaquettes et disques', 'Freins', 60, 500, 'plaquettes'],
+  ['plaquettes', 'Remplacement des plaquettes', 'Freins', 0, 0, 'plaquettes'],
+  ['susp', 'Suspensions (fuites, pression, bagues)', 'Châssis', 90, 1000, 'suspensions'],
+  ['roulements', 'Roulements de roues et direction', 'Roues', 180, 2000, 'roulements'],
+  ['batt-eq', 'Charge complète d\'équilibrage', 'Électrique', 30, 0, 'batterie'],
+  ['batt-tension', 'Relevé de tension pleine charge', 'Électrique', 90, 0, 'batterie'],
+  ['eclairage', 'Éclairage, feu stop, clignotants', 'Électrique', 30, 0, 'eclairage'],
+  ['connecteurs', 'Câbles et connecteurs (moteurs, colonne)', 'Électrique', 180, 1500, 'deck'],
+  ['etancheite', 'Joints d\'étanchéité du deck', 'Électrique', 180, 0, 'etancheite'],
+  ['nettoyage', 'Nettoyage et inspection', 'Général', 30, 0, 'nettoyage'],
+  ['pneu-change', 'Changement de pneu', 'Roues', 0, 0, 'jante'],
+  ['hivernage', 'Hivernage (batterie 50–80 %)', 'Électrique', 0, 0, 'batterie']
+];
+const CATS = ['Roues', 'Freins', 'Châssis', 'Électrique', 'Général'];
+
+function fresh() {
+  return {
+    v: 1,
+    config: { version: 'dual', name: 'Ma Speedway 5', purchase: '', serial: '', dealer: '', notes: '', suspension: '' },
+    odo: [],
+    tasks: DEFAULT_TASKS.map(([id, name, cat, days, km, guide]) => ({ id, name, cat, days, km, guide, builtin: true })),
+    log: []
+  };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v) return mergeDefaults(s); } catch (e) {}
+  return fresh();
+}
+function mergeDefaults(s) {
+  const ids = new Set(s.tasks.map(t => t.id));
+  DEFAULT_TASKS.forEach(([id, name, cat, days, km, guide]) => { if (!ids.has(id) && !(s.removed || []).includes(id)) s.tasks.push({ id, name, cat, days, km, guide, builtin: true }); });
+  s.config = Object.assign(fresh().config, s.config || {});
+  return s;
+}
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Enregistrement impossible sur cet appareil'); } }
+
+/* =============== Photos (IndexedDB, sur l'appareil) =============== */
+const DB = { db: null };
+function idb() {
+  if (DB.db) return Promise.resolve(DB.db);
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('carnet-speedway5-photos', 1);
+    r.onupgradeneeded = () => { const os = r.result.createObjectStore('photos', { keyPath: 'id' }); os.createIndex('guide', 'guide'); };
+    r.onsuccess = () => { DB.db = r.result; res(DB.db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+async function photosFor(guide) {
+  try { const db = await idb(); return await new Promise(res => { const q = db.transaction('photos').objectStore('photos').index('guide').getAll(guide); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch (e) { return []; }
+}
+async function addPhoto(guide, file) {
+  const blob = await shrink(file);
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('photos', 'readwrite'); tx.objectStore('photos').put({ id: uid(), guide, blob, date: today() }); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function delPhoto(id) { const db = await idb(); return new Promise(res => { const tx = db.transaction('photos', 'readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete = res; }); }
+function shrink(file) {
+  return new Promise(res => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => res(b || file), 'image/jpeg', .82); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+}
+
+/* =============== Outils =============== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dparse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dfmt = s => s ? dparse(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const ddiff = (a, b) => Math.round((dparse(b) - dparse(a)) / 864e5);
+const dadd = (s, n) => { const d = dparse(s); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const nf = n => n == null ? '—' : Math.round(n).toLocaleString('fr-FR');
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2200); }
+
+function currentKm() {
+  let m = null;
+  S.odo.forEach(o => { if (o.km != null && (m == null || o.km > m)) m = o.km; });
+  S.log.forEach(l => { if (l.km != null && (m == null || l.km > m)) m = l.km; });
+  return m;
+}
+function lastDone(taskId) {
+  let best = null;
+  S.log.forEach(l => { if (l.tasks.includes(taskId) && (!best || l.date > best.date || (l.date === best.date && (l.km || 0) > (best.km || 0)))) best = l; });
+  return best;
+}
+function status(t) {
+  const last = lastDone(t.id), cur = currentKm();
+  if (!t.days && !t.km) return { st: 'cond', label: 'Selon besoin', last, order: 5 };
+  if (!last) return { st: 'never', label: 'Jamais noté', last, order: 2 };
+  let daysLeft = null, kmLeft = null, next = null;
+  if (t.days) { next = dadd(last.date, t.days); daysLeft = ddiff(today(), next); }
+  if (t.km && last.km != null && cur != null) kmLeft = last.km + t.km - cur;
+  const late = (daysLeft != null && daysLeft < 0) || (kmLeft != null && kmLeft < 0);
+  const soon = (daysLeft != null && daysLeft <= Math.max(2, Math.round(t.days * .15))) || (kmLeft != null && kmLeft <= t.km * .15);
+  let label;
+  if (late) label = daysLeft != null && daysLeft < 0 ? `En retard de ${-daysLeft} j` : `Dépassé de ${nf(-kmLeft)} km`;
+  else {
+    const parts = [];
+    if (daysLeft != null) parts.push(daysLeft === 0 ? "aujourd'hui" : `dans ${daysLeft} j`);
+    if (kmLeft != null) parts.push(`${nf(kmLeft)} km`);
+    label = parts.join(' · ');
+  }
+  return { st: late ? 'late' : soon ? 'soon' : 'ok', label, last, next, daysLeft, kmLeft, order: late ? 0 : soon ? 1 : 3 };
+}
+const CHIP = { late: 'c-late', soon: 'c-soon', ok: 'c-ok', never: 'c-never', cond: 'c-cond' };
+const STNAME = { late: 'En retard', soon: 'Bientôt', ok: 'À jour', never: 'À faire', cond: 'Selon besoin' };
+const guide = id => GUIDES.find(g => g.id === id);
+
+/* =============== Navigation =============== */
+const ICON = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM20 19v3H6"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
+};
+const TABS = [['home', 'Accueil'], ['tasks', 'Entretien'], ['book', 'Fiches'], ['hist', 'Historique'], ['more', 'Plus']];
+let view = { tab: 'home', sub: null };
+function go(tab, sub = null) { view = { tab, sub }; render(); window.scrollTo(0, 0); }
+function renderNav() {
+  $('#nav').innerHTML = TABS.map(([k, n]) => `<button class="${view.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[k]}${n}</button>`).join('');
+}
+function setHeader(title, backTo) {
+  $('#hdr').innerHTML = (backTo ? `<button class="back" onclick="${backTo}">‹ Retour</button><div class="grow"></div>` : `<h1>${esc(title)}</h1>`);
+}
+function render() {
+  renderNav();
+  const f = { home: vHome, tasks: vTasks, book: vBook, hist: vHist, more: vMore }[view.tab];
+  f();
+}
+
+/* =============== Accueil =============== */
+function vHome() {
+  setHeader(S.config.name || 'Speedway 5');
+  const cur = currentKm();
+  const st = S.tasks.map(t => ({ t, s: status(t) }));
+  const late = st.filter(x => x.s.st === 'late').length, soon = st.filter(x => x.s.st === 'soon').length, never = st.filter(x => x.s.st === 'never').length;
+  const todo = st.filter(x => ['late', 'soon', 'never'].includes(x.s.st)).sort((a, b) => a.s.order - b.s.order || (a.s.daysLeft ?? 999) - (b.s.daysLeft ?? 999));
+  const lastLog = [...S.log].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const first = S.log.length === 0 && S.odo.length === 0;
+  $('#app').innerHTML = `
+    ${first ? `<div class="card"><h2>Bienvenue</h2><div>Commence par relever ton compteur (ODO sur l'écran), puis note ce que tu as déjà fait récemment dans « Historique ». Les échéances se calculent toutes seules.</div>
+      <div class="btns"><button class="btn" onclick="sheetOdo()">Relever le compteur</button><button class="btn sec2" onclick="go('more','bike')">Ma trottinette</button></div></div>` : ''}
+    <div class="card">
+      <h2>Compteur</h2>
+      <div class="row"><div class="grow"><span class="big">${nf(cur)}</span> <span class="mute">km</span></div>
+      <button class="btn sec2" onclick="sheetOdo()">Mettre à jour</button></div>
+      <div class="sm mute">${S.odo.length ? 'Dernier relevé le ' + dfmt([...S.odo].sort((a, b) => b.date.localeCompare(a.date))[0].date) : 'Aucun relevé'}</div>
+    </div>
+    <div class="stat"><div><b style="color:var(--bad)">${late}</b><span>en retard</span></div><div><b style="color:var(--warn)">${soon}</b><span>bientôt</span></div><div><b style="color:var(--info)">${never}</b><span>jamais notées</span></div></div>
+    <div class="card"><h2>Dernière maintenance</h2>
+      ${lastLog ? `<div class="row" onclick="sheetLog('${lastLog.id}')" style="cursor:pointer"><div class="grow"><b>${dfmt(lastLog.date)}</b>${lastLog.km != null ? ` · ${nf(lastLog.km)} km` : ''}<div class="sm mute">${esc(lastLog.tasks.map(id => (S.tasks.find(t => t.id === id) || {}).name).filter(Boolean).join(', ') || lastLog.note || '')}</div></div><span class="chev">›</span></div>` : '<div class="mute">Rien de noté pour l\'instant.</div>'}
+    </div>
+    <button class="btn full" onclick="sheetLog()">＋ Noter une maintenance</button>
+    <div class="sec">À faire</div>
+    ${todo.length ? `<div class="list">${todo.slice(0, 12).map(({ t, s }) => taskRow(t, s)).join('')}</div>` : '<div class="card empty">Tout est à jour. 👌</div>'}
+  `;
+}
+function taskRow(t, s) {
+  return `<div class="item" onclick="sheetTask('${t.id}')"><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${s.last ? 'Fait le ' + dfmt(s.last.date) + (s.last.km != null ? ' · ' + nf(s.last.km) + ' km' : '') : intervalTxt(t)}</div></div><span class="chip ${CHIP[s.st]}">${esc(s.st === 'never' || s.st === 'cond' ? STNAME[s.st] : s.label)}</span></div>`;
+}
+function intervalTxt(t) {
+  const p = []; if (t.days) p.push(t.days % 30 === 0 && t.days >= 30 ? `tous les ${t.days / 30} mois` : t.days % 7 === 0 ? `toutes les ${t.days / 7 === 1 ? '' : t.days / 7 + ' '}semaine${t.days / 7 > 1 ? 's' : ''}` : `tous les ${t.days} j`);
+  if (t.km) p.push(`${nf(t.km)} km`); return p.length ? p.join(' ou ') : 'selon besoin';
+}
+
+/* =============== Entretien =============== */
+function vTasks() {
+  setHeader('Entretien');
+  const st = S.tasks.map(t => ({ t, s: status(t) }));
+  $('#app').innerHTML = CATS.map(c => {
+    const items = st.filter(x => x.t.cat === c).sort((a, b) => a.s.order - b.s.order);
+    return items.length ? `<div class="sec">${c}</div><div class="list">${items.map(({ t, s }) => taskRow(t, s)).join('')}</div>` : '';
+  }).join('') + `<div class="btns"><button class="btn sec2 full" onclick="sheetTaskEdit()">＋ Ajouter une tâche personnelle</button></div>
+  <p class="sm mute">Intervalles conseillés pour un usage régulier, à adapter à ta façon de rouler. Une tâche est due à la première des deux échéances (date ou kilomètres).</p>`;
+}
+function sheetTask(id) {
+  const t = S.tasks.find(x => x.id === id); const s = status(t); const g = guide(t.guide);
+  const hist = S.log.filter(l => l.tasks.includes(id)).sort((a, b) => b.date.localeCompare(a.date));
+  openSheet(`<h3>${esc(t.name)}</h3>
+    <div class="tags"><span class="chip ${CHIP[s.st]}">${esc(STNAME[s.st])}</span><span class="chip c-cond">${esc(intervalTxt(t))}</span></div>
+    <div class="card">
+      <div class="row"><div class="grow mute">Dernière fois</div><b>${s.last ? dfmt(s.last.date) : '—'}</b></div>
+      ${s.last && s.last.km != null ? `<div class="row"><div class="grow mute">À</div><b>${nf(s.last.km)} km</b></div>` : ''}
+      ${s.next ? `<div class="row"><div class="grow mute">Prochaine date</div><b>${dfmt(s.next)}</b></div>` : ''}
+      ${s.last && t.km && s.last.km != null ? `<div class="row"><div class="grow mute">Prochain km</div><b>${nf(s.last.km + t.km)} km</b></div>` : ''}
+    </div>
+    <div class="btns"><button class="btn" onclick="closeSheet();sheetLog(null,'${id}')">✓ Marquer comme fait</button>
+    ${g ? `<button class="btn sec2" onclick="closeSheet();openGuide('${g.id}')">Fiche : ${esc(g.title)}</button>` : ''}</div>
+    <div class="sec">Historique de cette tâche</div>
+    ${hist.length ? `<div class="list">${hist.map(l => `<div class="item" onclick="closeSheet();sheetLog('${l.id}')"><div class="grow"><div class="t">${dfmt(l.date)}${l.km != null ? ' · ' + nf(l.km) + ' km' : ''}</div>${l.note ? `<div class="s">${esc(l.note)}</div>` : ''}</div><span class="chev">›</span></div>`).join('')}</div>` : '<div class="mute sm">Aucune entrée.</div>'}
+    <div class="btns"><button class="btn ghost" onclick="closeSheet();sheetTaskEdit('${id}')">Modifier l'intervalle</button></div>`);
+}
+function sheetTaskEdit(id) {
+  const t = id ? S.tasks.find(x => x.id === id) : { name: '', cat: 'Général', days: 30, km: 0, guide: '' };
+  openSheet(`<h3>${id ? 'Modifier la tâche' : 'Nouvelle tâche'}</h3>
+    <label class="f">Nom</label><input id="tn" value="${esc(t.name)}" ${t.builtin ? '' : ''}>
+    <label class="f">Catégorie</label><select id="tc">${CATS.map(c => `<option ${c === t.cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <label class="f">Tous les … jours (0 = pas d'échéance de date)</label><input id="td" type="number" inputmode="numeric" min="0" value="${t.days || 0}">
+    <label class="f">Tous les … km (0 = pas d'échéance kilométrique)</label><input id="tk" type="number" inputmode="numeric" min="0" value="${t.km || 0}">
+    <label class="f">Fiche liée</label><select id="tg"><option value="">Aucune</option>${GUIDES.map(g => `<option value="${g.id}" ${g.id === t.guide ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
+    <div class="btns"><button class="btn" onclick="saveTask('${id || ''}')">Enregistrer</button>${id ? `<button class="btn danger" onclick="delTask('${id}')">Supprimer</button>` : ''}</div>`);
+}
+function saveTask(id) {
+  const name = $('#tn').value.trim(); if (!name) return toast('Donne un nom à la tâche');
+  const v = { name, cat: $('#tc').value, days: Math.max(0, +$('#td').value || 0), km: Math.max(0, +$('#tk').value || 0), guide: $('#tg').value };
+  if (id) Object.assign(S.tasks.find(x => x.id === id), v); else S.tasks.push(Object.assign({ id: 'u-' + uid() }, v));
+  save(); closeSheet(); render(); toast('Tâche enregistrée');
+}
+function delTask(id) {
+  if (!confirm('Supprimer cette tâche ? Les entrées d\'historique sont conservées.')) return;
+  S.tasks = S.tasks.filter(t => t.id !== id); S.removed = [...(S.removed || []), id];
+  save(); closeSheet(); render();
+}
+
+/* =============== Historique =============== */
+function vHist() {
+  setHeader('Historique');
+  const seg = view.sub || 'log';
+  const logs = [...S.log].sort((a, b) => b.date.localeCompare(a.date) || (b.km || 0) - (a.km || 0));
+  const odos = [...S.odo].sort((a, b) => b.date.localeCompare(a.date));
+  const cost = S.log.reduce((s, l) => s + (+l.cost || 0), 0);
+  $('#app').innerHTML = `
+    <div class="seg"><button class="${seg === 'log' ? 'on' : ''}" onclick="go('hist','log')">Maintenances</button><button class="${seg === 'odo' ? 'on' : ''}" onclick="go('hist','odo')">Compteur</button></div>
+    ${seg === 'log' ? `
+      <button class="btn full" onclick="sheetLog()">＋ Noter une maintenance</button>
+      ${cost ? `<p class="sm mute">Total dépensé noté : <b>${cost.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</b></p>` : ''}
+      ${logs.length ? `<div class="list">${logs.map(l => `<div class="item" onclick="sheetLog('${l.id}')"><div class="grow"><div class="t">${dfmt(l.date)}${l.km != null ? ' · ' + nf(l.km) + ' km' : ''}</div><div class="s">${esc(l.tasks.map(id => (S.tasks.find(t => t.id === id) || { name: '(tâche supprimée)' }).name).join(', '))}${l.note ? (l.tasks.length ? ' — ' : '') + esc(l.note) : ''}</div></div>${l.cost ? `<span class="sm mute">${(+l.cost).toLocaleString('fr-FR')} €</span>` : ''}<span class="chev">›</span></div>`).join('')}</div>` : '<div class="card empty">Aucune maintenance notée.<br>Ajoute aussi celles que tu as faites avant, avec leur date.</div>'}
+    ` : `
+      <button class="btn full" onclick="sheetOdo()">＋ Nouveau relevé</button>
+      ${odos.length ? `<div class="list">${odos.map(o => `<div class="item" onclick="sheetOdo('${o.id}')"><div class="grow"><div class="t">${nf(o.km)} km</div><div class="s">${dfmt(o.date)}</div></div><span class="chev">›</span></div>`).join('')}</div>` : '<div class="card empty">Aucun relevé.</div>'}
+      ${odos.length > 1 ? (() => { const a = odos[odos.length - 1], b = odos[0]; const d = Math.max(1, ddiff(a.date, b.date)); return `<p class="sm mute">Moyenne : ${nf((b.km - a.km) / d * 30)} km par mois.</p>`; })() : ''}
+    `}`;
+}
+function sheetLog(id, preTask) {
+  const l = id ? S.log.find(x => x.id === id) : { date: today(), km: currentKm(), tasks: preTask ? [preTask] : [], note: '', cost: '' };
+  const tasks = [...S.tasks].sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat));
+  openSheet(`<h3>${id ? 'Maintenance' : 'Noter une maintenance'}</h3>
+    <div class="row"><div class="grow"><label class="f">Date</label><input id="ld" type="date" value="${l.date}" max="${today()}"></div>
+    <div class="grow"><label class="f">Compteur (km)</label><input id="lk" type="number" inputmode="decimal" value="${l.km ?? ''}" placeholder="optionnel"></div></div>
+    <label class="f">Ce qui a été fait</label>
+    <div class="checks">${tasks.map(t => `<label><input type="checkbox" value="${t.id}" ${l.tasks.includes(t.id) ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>
+    <label class="f">Notes (pièces, réglages, valeurs relevées…)</label><textarea id="ln" placeholder="Ex. : plaquettes AV changées, P9 = 2, pression suspension 120 psi">${esc(l.note)}</textarea>
+    <label class="f">Coût (€)</label><input id="lc" type="number" inputmode="decimal" value="${l.cost ?? ''}" placeholder="optionnel">
+    <div class="btns"><button class="btn" onclick="saveLog('${id || ''}')">Enregistrer</button>${id ? `<button class="btn danger" onclick="delLog('${id}')">Supprimer</button>` : ''}</div>`);
+}
+function saveLog(id) {
+  const date = $('#ld').value || today();
+  const kmv = $('#lk').value; const km = kmv === '' ? null : +kmv;
+  const tasks = [...document.querySelectorAll('.checks input:checked')].map(i => i.value);
+  const note = $('#ln').value.trim(); const cost = $('#lc').value === '' ? '' : +$('#lc').value;
+  if (!tasks.length && !note) return toast('Coche au moins une tâche ou écris une note');
+  if (date > today()) return toast('La date est dans le futur');
+  const v = { date, km, tasks, note, cost };
+  if (id) Object.assign(S.log.find(x => x.id === id), v); else S.log.push(Object.assign({ id: uid() }, v));
+  save(); closeSheet(); render(); toast('Maintenance enregistrée');
+}
+function delLog(id) { if (!confirm('Supprimer cette entrée ?')) return; S.log = S.log.filter(l => l.id !== id); save(); closeSheet(); render(); }
+function sheetOdo(id) {
+  const o = id ? S.odo.find(x => x.id === id) : { date: today(), km: '' };
+  openSheet(`<h3>Relevé du compteur</h3>
+    <p class="sm mute">Lis le total ODO sur l'écran de la trottinette.</p>
+    <label class="f">Kilomètres</label><input id="ok" type="number" inputmode="decimal" value="${o.km}" placeholder="${nf(currentKm()) !== '—' ? nf(currentKm()) : 'ex. 1250'}">
+    <label class="f">Date</label><input id="od" type="date" value="${o.date}" max="${today()}">
+    <div class="btns"><button class="btn" onclick="saveOdo('${id || ''}')">Enregistrer</button>${id ? `<button class="btn danger" onclick="delOdo('${id}')">Supprimer</button>` : ''}</div>`);
+  setTimeout(() => $('#ok') && $('#ok').focus(), 250);
+}
+function saveOdo(id) {
+  const km = +$('#ok').value; if (!$('#ok').value || km < 0) return toast('Entre le kilométrage');
+  const v = { km, date: $('#od').value || today() };
+  if (id) Object.assign(S.odo.find(x => x.id === id), v); else S.odo.push(Object.assign({ id: uid() }, v));
+  save(); closeSheet(); render(); toast('Compteur mis à jour');
+}
+function delOdo(id) { if (!confirm('Supprimer ce relevé ?')) return; S.odo = S.odo.filter(o => o.id !== id); save(); closeSheet(); render(); }
+
+/* =============== Fiches =============== */
+function vBook() {
+  if (view.sub) return vGuide(view.sub);
+  setHeader('Fiches atelier');
+  $('#app').innerHTML = `<p class="sm mute" style="margin:0 4px">Démontage, réglages et diagnostic, pas à pas. Les schémas sont simplifiés : ils montrent l'ordre et la logique des pièces.</p>` +
+    GUIDE_CATS.map(c => `<div class="sec">${c}</div><div class="list">${GUIDES.filter(g => g.cat === c).map(g => `<div class="item" onclick="openGuide('${g.id}')"><div class="grow"><div class="t">${esc(g.title)}</div><div class="s">${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)} · ${esc(g.time)}</div></div><span class="chev">›</span></div>`).join('')}</div>`).join('');
+}
+function openGuide(id) { go('book', id); }
+const doneSteps = {};
+function vGuide(id) {
+  const g = guide(id); if (!g) return go('book');
+  setHeader('', "go('book')");
+  const ds = doneSteps[id] || (doneSteps[id] = new Set());
+  const linked = S.tasks.filter(t => t.guide === id);
+  $('#app').innerHTML = `
+    <h1 style="font-size:26px;margin:4px 4px 2px;letter-spacing:-.3px">${esc(g.title)}</h1>
+    <div class="tags" style="margin:6px 4px"><span class="chip c-cond">Difficulté ${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)}</span><span class="chip c-cond">⏱ ${esc(g.time)}</span></div>
+    <div class="card">${esc(g.intro)}</div>
+    ${g.svg && SVG[g.svg] ? `<div class="card"><h2>Schéma</h2>${SVG[g.svg]}</div>` : ''}
+    ${g.table ? `<div class="card"><table class="p">${g.table.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b><div class="sm mute">${esc(r[2])}</div></td></tr>`).join('')}</table></div>` : ''}
+    ${g.tools.length ? `<div class="card"><h2>Outils et fournitures</h2>${g.tools.map(t => `<div>• ${esc(t)}</div>`).join('')}</div>` : ''}
+    ${g.warn.map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('')}
+    ${g.steps.length ? `<div class="card"><h2>Étapes <span class="sm" style="text-transform:none;letter-spacing:0">— touche une étape pour la cocher</span></h2><ol class="steps">${g.steps.map((s, i) => `<li class="${ds.has(i) ? 'done' : ''}" onclick="toggleStep('${id}',${i},this)"><span>${esc(s)}</span></li>`).join('')}</ol></div>` : ''}
+    ${g.tips.map(w => `<div class="tip">💡 ${esc(w)}</div>`).join('')}
+    <div class="card"><h2>Mes photos</h2><div class="sm mute">Photographie avant de démonter : c'est ton plan de remontage, rangé ici et seulement sur ton iPhone.</div>
+      <div class="photos" id="ph"></div>
+      <div class="btns"><label class="btn sec2">📷 Ajouter une photo<input type="file" accept="image/*" multiple hidden onchange="pickPhotos('${id}',this)"></label></div></div>
+    ${linked.length ? `<div class="sec">Tâches liées</div><div class="list">${linked.map(t => taskRow(t, status(t))).join('')}</div>` : ''}
+    <div class="btns"><button class="btn full" onclick="sheetLog(null${linked[0] ? `,'${linked[0].id}'` : ''})">✓ Noter cette intervention</button></div>`;
+  showPhotos(id);
+}
+function toggleStep(id, i, el) { const ds = doneSteps[id]; ds.has(i) ? ds.delete(i) : ds.add(i); el.classList.toggle('done'); }
+const urls = [];
+async function showPhotos(id) {
+  const box = $('#ph'); if (!box) return;
+  urls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  const ps = (await photosFor(id)).sort((a, b) => a.id.localeCompare(b.id));
+  box.innerHTML = ps.map(p => { const u = URL.createObjectURL(p.blob); urls.push(u); return `<img src="${u}" onclick="viewPhoto('${p.id}','${id}','${u}')" alt="">`; }).join('');
+}
+async function pickPhotos(id, input) {
+  const files = [...input.files]; if (!files.length) return;
+  try { for (const f of files) await addPhoto(id, f); toast(files.length > 1 ? `${files.length} photos ajoutées` : 'Photo ajoutée'); }
+  catch (e) { toast('Impossible d\'enregistrer la photo'); }
+  input.value = ''; showPhotos(id);
+}
+function viewPhoto(pid, gid, u) {
+  const v = document.createElement('div'); v.className = 'viewer';
+  v.innerHTML = `<img src="${u}" alt=""><div class="bar"><button class="btn ghost grow" id="vc">Fermer</button><button class="btn danger" id="vd">Supprimer</button></div>`;
+  document.body.appendChild(v);
+  v.querySelector('#vc').onclick = () => v.remove();
+  v.querySelector('#vd').onclick = async () => { if (!confirm('Supprimer cette photo ?')) return; await delPhoto(pid); v.remove(); showPhotos(gid); };
+}
+
+/* =============== Plus =============== */
+function vMore() {
+  if (view.sub === 'bike') return vBike();
+  if (view.sub === 'data') return vData();
+  setHeader('Plus');
+  $('#app').innerHTML = `
+    <div class="list">
+      <div class="item" onclick="go('more','bike')"><div class="grow"><div class="t">Ma trottinette</div><div class="s">Version, n° de série, achat, fiche technique</div></div><span class="chev">›</span></div>
+      <div class="item" onclick="openGuide('reglages')"><div class="grow"><div class="t">Réglages P de l'écran</div><div class="s">P0 à PB, modes de vitesse</div></div><span class="chev">›</span></div>
+      <div class="item" onclick="openGuide('diagnostic')"><div class="grow"><div class="t">Diagnostic des pannes</div><div class="s">Symptôme → cause probable</div></div><span class="chev">›</span></div>
+      <div class="item" onclick="go('more','data')"><div class="grow"><div class="t">Sauvegarde</div><div class="s">Exporter ou importer tes données</div></div><span class="chev">›</span></div>
+    </div>
+    <div class="card sm mute">Tout est enregistré uniquement sur cet iPhone : aucun compte, aucun envoi sur Internet. Pense à exporter une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</div>
+    <div class="card sm mute">Les intervalles et conseils viennent de bonnes pratiques et de la communauté des propriétaires de Speedway 5. Ils ne remplacent pas le manuel ni ton revendeur. Les valeurs de serrage sont indicatives.</div>`;
+}
+const SPECS = {
+  dual: [['Moteurs', '2 moteurs dans les moyeux, 3 600 W en crête'], ['Batterie', '60 V, 23,4 Ah (environ 1 400 Wh)'], ['Poids', 'environ 30 à 31 kg'], ['Autonomie', 'jusqu\'à 60 à 75 km selon conditions']],
+  single: [['Moteur', '1 moteur arrière, 1 800 W en crête'], ['Batterie', '60 V, 18,2 Ah'], ['Poids', 'environ 26 kg'], ['Autonomie', 'environ 45 km selon conditions']]
+};
+const SPECS_COMMON = [['Roues', '10 pouces, pneus tubeless 70 mm, jantes démontables'], ['Pression', '3 bar (vérifier la plage du flanc)'], ['Freins', 'disques mécaniques AV + AR (140 mm) + frein électrique'], ['Charge maxi', '120 kg'], ['Protection', 'IP54 (projections d\'eau)'], ['Coupure BMS', 'sous 55 V affichés'], ['Vitesse', 'limitée à 25 km/h sur route en France']];
+function vBike() {
+  setHeader('', "go('more')");
+  const c = S.config;
+  $('#app').innerHTML = `<h1 style="font-size:26px;margin:4px 4px 8px">Ma trottinette</h1>
+    <div class="card">
+      <label class="f" style="margin-top:0">Nom</label><input id="cn" value="${esc(c.name)}">
+      <label class="f">Version</label><select id="cv"><option value="dual" ${c.version === 'dual' ? 'selected' : ''}>Bimoteur (60 V 23,4 Ah)</option><option value="single" ${c.version === 'single' ? 'selected' : ''}>Monomoteur (60 V 18,2 Ah)</option></select>
+      <label class="f">Suspensions</label><select id="cs"><option value="">Je ne sais pas encore</option><option value="air" ${c.suspension === 'air' ? 'selected' : ''}>À air (valve)</option><option value="ressort" ${c.suspension === 'ressort' ? 'selected' : ''}>À ressort</option></select>
+      <label class="f">Date d'achat</label><input id="cp" type="date" value="${esc(c.purchase)}">
+      <label class="f">N° de série</label><input id="cr" value="${esc(c.serial)}" placeholder="sous le deck ou près du port de charge">
+      <label class="f">Revendeur / SAV</label><input id="cd" value="${esc(c.dealer)}">
+      <label class="f">Notes (références de pièces, tailles de vis…)</label><textarea id="cno">${esc(c.notes)}</textarea>
+      <div class="btns"><button class="btn" onclick="saveBike()">Enregistrer</button></div>
+    </div>
+    <div class="card"><h2>Fiche technique</h2><table class="p">${[...SPECS[c.version] || SPECS.dual, ...SPECS_COMMON].map(r => `<tr><td style="width:auto;color:var(--mute);font-weight:600">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
+    <div class="sm mute" style="margin-top:6px">Valeurs annoncées par les revendeurs, elles varient un peu selon l'année de fabrication.</div></div>
+    ${c.purchase ? `<div class="card sm">Achetée il y a <b>${Math.max(0, Math.round(ddiff(c.purchase, today()) / 30.4))} mois</b>.</div>` : ''}`;
+}
+function saveBike() {
+  Object.assign(S.config, { name: $('#cn').value.trim() || 'Ma Speedway 5', version: $('#cv').value, suspension: $('#cs').value, purchase: $('#cp').value, serial: $('#cr').value.trim(), dealer: $('#cd').value.trim(), notes: $('#cno').value });
+  save(); render(); toast('Enregistré');
+}
+function vData() {
+  setHeader('', "go('more')");
+  $('#app').innerHTML = `<h1 style="font-size:26px;margin:4px 4px 8px">Sauvegarde</h1>
+    <div class="card"><h2>Exporter</h2><div class="sm">Crée un fichier avec ton historique, tes relevés, tes tâches et ta fiche trottinette. Enregistre-le dans Fichiers ou iCloud Drive. Les photos restent sur l'iPhone et ne sont pas incluses.</div>
+      <div class="btns"><button class="btn" onclick="exportData()">Exporter mes données</button></div></div>
+    <div class="card"><h2>Importer</h2><div class="sm">Remplace les données actuelles par celles d'un fichier exporté.</div>
+      <div class="btns"><label class="btn sec2">Choisir un fichier<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label></div></div>
+    <div class="card"><h2>Réinitialiser</h2><div class="sm">Efface tout l'historique et revient aux tâches d'origine.</div>
+      <div class="btns"><button class="btn danger" onclick="resetAll()">Tout effacer</button></div></div>`;
+}
+async function exportData() {
+  const name = `speedway5-sauvegarde-${today()}.json`;
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function importData(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { const d = JSON.parse(r.result); if (!d || !d.v || !Array.isArray(d.log) || !Array.isArray(d.tasks)) throw 0;
+      if (!confirm(`Remplacer tes données par ce fichier (${d.log.length} maintenances, ${(d.odo || []).length} relevés) ?`)) return;
+      S = mergeDefaults(Object.assign(fresh(), d)); save(); go('home'); toast('Données importées'); }
+    catch (e) { toast('Ce fichier n\'est pas une sauvegarde valide'); }
+  };
+  r.readAsText(f); input.value = '';
+}
+function resetAll() { if (!confirm('Tout effacer ? Cette action est définitive (exporte avant si besoin).')) return; S = fresh(); save(); go('home'); }
+
+/* =============== Feuille modale =============== */
+function openSheet(html) {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet"><div class="grab"></div>${html}<div class="btns"><button class="btn ghost full" onclick="closeSheet()">Fermer</button></div></div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+}
+function closeSheet() { const s = $('#sheet'); if (s) s.remove(); document.body.style.overflow = ''; }
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+</script>
+</body>
+</html>
