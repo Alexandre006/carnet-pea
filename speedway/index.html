@@ -434,9 +434,11 @@ function delOdo(id) { if (!confirm('Supprimer ce relevé ?')) return; S.odo = S.
 
 /* =============== Fiches =============== */
 function vBook() {
+  if (view.sub === '__real') return vReal();
   if (view.sub) return vGuide(view.sub);
   setHeader('Fiches atelier');
-  $('#app').innerHTML = `<div class="sec" style="margin-top:4px">Vues 3D</div><div class="cards3d">${A3D.map(([k, t, d]) => `<button onclick="open3d('${k}')">🧊 ${t}<span>${d}</span></button>`).join('')}</div>
+  $('#app').innerHTML = `<div class="list" style="margin-top:4px"><div class="item" onclick="go('book','__real')"><div style="font-size:26px">📸</div><div class="grow"><div class="t">Ma trottinette en vrai</div><div class="s">Tes photos avec repères cliquables</div></div><span class="chev">›</span></div></div>
+  <div class="sec">Vues 3D</div><div class="cards3d">${A3D.map(([k, t, d]) => `<button onclick="open3d('${k}')">🧊 ${t}<span>${d}</span></button>`).join('')}</div>
   <p class="sm mute" style="margin:0 4px">Démontage, réglages et diagnostic, pas à pas. Schémas et 3D sont des vues techniques simplifiées : ils montrent l'ordre et la logique des pièces.</p>` +
     GUIDE_CATS.map(c => `<div class="sec">${c}</div><div class="list">${GUIDES.filter(g => g.cat === c).map(g => `<div class="item" onclick="openGuide('${g.id}')"><div class="grow"><div class="t">${esc(g.title)}</div><div class="s">${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)} · ${esc(g.time)}</div></div><span class="chev">›</span></div>`).join('')}</div>`).join('');
 }
@@ -452,7 +454,7 @@ function vGuide(id) {
     <div class="tags" style="margin:6px 4px"><span class="chip c-cond">Difficulté ${'●'.repeat(g.diff)}${'○'.repeat(3 - g.diff)}</span><span class="chip c-cond">⏱ ${esc(g.time)}</span></div>
     <div class="card">${esc(g.intro)}</div>
     ${G3D[id] ? `<button class="btn full" style="margin:6px 0" onclick="open3d('${G3D[id]}')">🧊 Voir en 3D, étape par étape</button>` : ''}
-    ${id === 'anatomie' ? `<div class="card"><h2>Ta trottinette en vrai</h2><div id="annot"></div><div class="btns"><label class="btn sec2">📷 Photo<input type="file" accept="image/*" hidden onchange="pickMain(this)"></label><span id="annotbtns" hidden><button class="btn ghost" id="annotedit" onclick="toggleAnnot()">Ajouter des repères</button></span></div></div>` : ''}
+    ${id === 'anatomie' ? viewCard() : ''}
     ${g.svg && SVG[g.svg] ? `<div class="card"><h2>Schéma de principe</h2>${SVG[g.svg]}</div>` : ''}
     ${g.table ? `<div class="card"><table class="p">${g.table.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b><div class="sm mute">${esc(r[2])}</div></td></tr>`).join('')}</table></div>` : ''}
     ${g.tools.length ? `<div class="card"><h2>Outils et fournitures</h2>${g.tools.map(t => `<div>• ${esc(t)}</div>`).join('')}</div>` : ''}
@@ -497,31 +499,98 @@ async function open3d(k) {
   catch (e) { console.error(e); toast('Vue 3D indisponible sur cet appareil'); }
 }
 
-/* =============== Photo annotée =============== */
-let annotEdit = false;
+/* =============== Vues réelles (photos annotées) =============== */
+let annotEdit = false, curView = null;
+const VIEW_NAMES = ['Profil gauche', 'Profil droit', 'Avant', 'Arrière', 'Dessous', 'Deck ouvert', 'Guidon et écran', 'Roue avant', 'Roue arrière', 'Pliage'];
+function views() {
+  if (!S.views) { S.views = [{ id: 'main', name: 'Profil', pk: '__main', marks: (S.annot || []).map(a => ({ ...a })) }]; delete S.annot; save(); }
+  return S.views;
+}
+function viewCard() {
+  return `<div class="card"><h2>Ta trottinette en vrai</h2><div class="sm mute">Tes photos, avec tes repères posés sur les vraies pièces. Touche un repère pour ouvrir sa fiche ou sa vue 3D.</div>
+    <div class="v3d-tabs" id="vtabs" style="padding:8px 0 0"></div><div id="annot"></div>
+    <div class="btns" id="vbtns"></div></div>`;
+}
 async function showMainPhoto() {
   const box = $('#annot'); if (!box) return;
-  const ps = await photosFor('__main'); const p = ps.sort((a, b) => b.id.localeCompare(a.id))[0];
-  if (!p) { box.innerHTML = '<div class="empty sm">Aucune photo. Prends ta trottinette de profil, bien éclairée.</div>'; $('#annotbtns').hidden = true; return; }
+  const vs = views(); if (!vs.find(v => v.id === curView)) curView = vs[0] && vs[0].id;
+  const v = vs.find(x => x.id === curView);
+  $('#vtabs').innerHTML = vs.map(x => `<button class="${x.id === curView ? 'on' : ''}" onclick="curView='${x.id}';annotEdit=false;showMainPhoto()">${esc(x.name)}</button>`).join('') + `<button onclick="addView()">＋ Vue</button>`;
+  const ps = v ? await photosFor(v.pk) : []; const p = ps.sort((a, b) => b.id.localeCompare(a.id))[0];
+  $('#vbtns').innerHTML = v ? `<label class="btn sec2">📷 ${p ? 'Changer la photo' : 'Ajouter la photo'}<input type="file" accept="image/*" hidden onchange="pickMain(this)"></label>
+    ${p ? `<button class="btn ${annotEdit ? '' : 'ghost'}" onclick="toggleAnnot()">${annotEdit ? 'Terminer' : '📍 Repères'}</button>` : ''}
+    <button class="btn ghost" onclick="viewMenu()">⋯</button>` : '';
+  if (!p) { box.innerHTML = `<div class="empty sm">Pas encore de photo pour « ${esc(v ? v.name : '')} ». Bien éclairée, trottinette entière dans le cadre.</div>`; return; }
   const u = URL.createObjectURL(p.blob); urls.push(u);
-  box.innerHTML = `<div class="annot ${annotEdit ? 'edit' : ''}" id="annimg"><img src="${u}" alt="">${(S.annot || []).map(a => `<div class="mk" style="left:${a.x}%;top:${a.y}%" data-id="${a.id}">${esc(a.t)}</div>`).join('')}</div>`;
-  $('#annotbtns').hidden = false; $('#annotedit').textContent = annotEdit ? 'Terminer' : 'Ajouter des repères';
+  box.innerHTML = `<div class="annot ${annotEdit ? 'edit' : ''}" id="annimg"><img src="${u}" alt="">${v.marks.map(a => `<div class="mk" style="left:${a.x}%;top:${a.y}%" data-id="${a.id}">${esc(a.t)}${a.guide || a.a3d ? ' ›' : ''}</div>`).join('')}</div>
+    ${annotEdit ? '<div class="sm mute" style="margin-top:6px">Touche la photo pour placer un repère, touche un repère pour le modifier.</div>' : ''}`;
   $('#annimg').onclick = e => {
     const mk = e.target.closest('.mk');
-    if (mk) { const a = S.annot.find(x => x.id === mk.dataset.id); if (annotEdit) { if (confirm(`Supprimer le repère « ${a.t} » ?`)) { S.annot = S.annot.filter(x => x !== a); save(); showMainPhoto(); } } else toast(a.t); return; }
+    if (mk) { const a = v.marks.find(x => x.id === mk.dataset.id); return annotEdit ? markForm(v, a) : markOpen(a); }
     if (!annotEdit) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width * 100), y = ((e.clientY - r.top) / r.height * 100);
-    const t = prompt('Nom de la pièce à cet endroit :', ''); if (!t || !t.trim()) return;
-    S.annot = [...(S.annot || []), { id: uid(), x: +x.toFixed(1), y: +y.toFixed(1), t: t.trim().slice(0, 40) }]; save(); showMainPhoto();
+    markForm(v, null, +((e.clientX - r.left) / r.width * 100).toFixed(1), +((e.clientY - r.top) / r.height * 100).toFixed(1));
   };
 }
+const PART_NAMES = ['Vis de verrouillage du pliage', 'Axe de pliage', '4 vis sous la potence', 'Colonne', 'Écran et gâchette', 'Poignée pliante', 'Levier de frein', 'Étrier avant', 'Étrier arrière', 'Disque avant', 'Disque arrière', 'Moteur avant', 'Moteur arrière', 'Connecteur moteur', 'Valve', 'Vis de jante', 'Suspension avant', 'Suspension arrière', 'Bras oscillant', 'Vis de plaque du deck', 'Port de charge', 'Phare', 'Feu arrière', 'Béquille', 'Garde-boue'];
+function markForm(v, a, x, y) {
+  const m = a || { t: '', guide: '', a3d: '' };
+  openSheet(`<h3>${a ? 'Modifier le repère' : 'Nouveau repère'}</h3>
+    <label class="f">Pièce</label><input id="mt" list="mtl" value="${esc(m.t)}" placeholder="ex. Vis de verrouillage du pliage"><datalist id="mtl">${PART_NAMES.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <label class="f">Ouvre la fiche</label><select id="mg"><option value="">Aucune</option>${GUIDES.map(g => `<option value="${g.id}" ${g.id === m.guide ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
+    <label class="f">Ouvre la vue 3D</label><select id="m3"><option value="">Aucune</option>${A3D.map(([k, t]) => `<option value="${k}" ${k === m.a3d ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <div class="btns"><button class="btn" id="msave">Enregistrer</button>${a ? '<button class="btn danger" id="mdel">Supprimer</button>' : ''}</div>`);
+  $('#mt').addEventListener('input', () => { const g = guessLink($('#mt').value); if (g && !$('#mg').value) { $('#mg').value = g[0]; $('#m3').value = g[1]; } });
+  $('#msave').onclick = () => {
+    const t = $('#mt').value.trim(); if (!t) return toast('Donne un nom à la pièce');
+    const val = { t: t.slice(0, 40), guide: $('#mg').value, a3d: $('#m3').value };
+    if (a) Object.assign(a, val); else v.marks.push({ id: uid(), x, y, ...val });
+    save(); closeSheet(); showMainPhoto();
+  };
+  if (a) $('#mdel').onclick = () => { v.marks = v.marks.filter(z => z !== a); save(); closeSheet(); showMainPhoto(); };
+}
+function guessLink(t) {
+  t = t.toLowerCase();
+  const R = [[/pliage|potence|colonne/, 'colonne', 'pliage'], [/étrier|etrier|disque|frein/, 'freins', 'frein'], [/plaquette/, 'plaquettes', 'frein'], [/valve|pneu/, 'pneus', 'roue'], [/jante/, 'jante', 'roue'], [/moteur|roue|axe/, 'roue-av', 'roue'], [/écran|ecran|gâchette|gachette/, 'ecran', 'ensemble'], [/poignée|poignee/, 'poignees', 'ensemble'], [/suspension|amortisseur|bras/, 'suspensions', 'ensemble'], [/deck|plaque|contrôleur|controleur/, 'deck', 'deck'], [/charge|batterie/, 'batterie', 'deck'], [/phare|feu|clignotant/, 'eclairage', ''], [/béquille|bequille|vis/, 'visserie', 'ensemble']];
+  for (const [re, g, k] of R) if (re.test(t)) return [g, k];
+  return null;
+}
+function markOpen(a) {
+  const g = guide(a.guide), k = A3D.find(x => x[0] === a.a3d);
+  if (!g && !k) return toast(a.t);
+  openSheet(`<h3>${esc(a.t)}</h3><div class="btns" style="flex-direction:column">
+    ${g ? `<button class="btn full" onclick="closeSheet();openGuide('${g.id}')">📖 Fiche : ${esc(g.title)}</button>` : ''}
+    ${k ? `<button class="btn sec2 full" onclick="closeSheet();open3d('${k[0]}')">🧊 Vue 3D : ${esc(k[1])}</button>` : ''}</div>`);
+}
+function addView() {
+  const used = new Set(views().map(v => v.name));
+  openSheet(`<h3>Nouvelle vue</h3><div class="checks">${VIEW_NAMES.filter(n => !used.has(n)).map(n => `<label onclick="createView('${n.replace(/'/g, "\\'")}')"><span>${esc(n)}</span></label>`).join('')}</div>
+    <label class="f">Ou un autre nom</label><input id="vn" placeholder="ex. Câblage colonne"><div class="btns"><button class="btn" onclick="createView($('#vn').value)">Créer</button></div>`);
+}
+function createView(n) { n = (n || '').trim(); if (!n) return toast('Donne un nom'); const id = uid(); views().push({ id, name: n.slice(0, 30), pk: 'view:' + id, marks: [] }); curView = id; save(); closeSheet(); showMainPhoto(); }
+function viewMenu() {
+  const v = views().find(x => x.id === curView); if (!v) return;
+  openSheet(`<h3>${esc(v.name)}</h3><label class="f">Nom</label><input id="vr" value="${esc(v.name)}">
+    <div class="btns"><button class="btn" onclick="renameView()">Renommer</button><button class="btn danger" onclick="deleteView()">Supprimer la vue</button></div>`);
+}
+function renameView() { const v = views().find(x => x.id === curView); const n = $('#vr').value.trim(); if (n) { v.name = n.slice(0, 30); save(); } closeSheet(); showMainPhoto(); }
+async function deleteView() {
+  const v = views().find(x => x.id === curView); if (!confirm(`Supprimer la vue « ${v.name} », sa photo et ses repères ?`)) return;
+  for (const p of await photosFor(v.pk)) await delPhoto(p.id);
+  S.views = S.views.filter(x => x !== v); curView = null; save(); closeSheet(); showMainPhoto();
+}
 async function pickMain(input) {
-  const f = input.files[0]; if (!f) return;
-  try { for (const p of await photosFor('__main')) await delPhoto(p.id); await addPhoto('__main', f); toast('Photo enregistrée'); } catch (e) { toast('Impossible d\'enregistrer la photo'); }
+  const f = input.files[0]; if (!f) return; const v = views().find(x => x.id === curView);
+  try { for (const p of await photosFor(v.pk)) await delPhoto(p.id); await addPhoto(v.pk, f); toast('Photo enregistrée'); } catch (e) { toast('Impossible d\'enregistrer la photo'); }
   input.value = ''; showMainPhoto();
 }
-function toggleAnnot() { annotEdit = !annotEdit; if (annotEdit) toast('Touche la photo pour placer un repère'); showMainPhoto(); }
+function toggleAnnot() { annotEdit = !annotEdit; showMainPhoto(); }
+function vReal() {
+  setHeader('', "go('book')");
+  $('#app').innerHTML = `<h1 style="font-size:26px;margin:4px 4px 8px">Ma trottinette en vrai</h1>${viewCard()}
+    <div class="tip">💡 Une vue par angle : profil, avant, dessous, deck ouvert… Place un repère sur chaque pièce que tu entretiens, relié à sa fiche. Tout reste sur ton iPhone.</div>`;
+  annotEdit = false; showMainPhoto();
+}
 
 /* =============== Plus =============== */
 function vMore() {
@@ -557,7 +626,7 @@ function vBike() {
       <label class="f">Notes (références de pièces, tailles de vis…)</label><textarea id="cno">${esc(c.notes)}</textarea>
       <div class="btns"><button class="btn" onclick="saveBike()">Enregistrer</button></div>
     </div>
-    <div class="card"><h2>Ta trottinette en vrai</h2><div class="sm mute">Ta propre photo, avec tes repères posés sur les vraies pièces.</div><div id="annot"></div><div class="btns"><label class="btn sec2">📷 Photo<input type="file" accept="image/*" hidden onchange="pickMain(this)"></label><span id="annotbtns" hidden><button class="btn ghost" id="annotedit" onclick="toggleAnnot()">Ajouter des repères</button></span></div></div>
+    ${viewCard()}
     <div class="card"><h2>Fiche technique</h2><table class="p">${[...SPECS[c.version] || SPECS.dual, ...SPECS_COMMON].map(r => `<tr><td style="width:auto;color:var(--mute);font-weight:600">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
     <div class="sm mute" style="margin-top:6px">Valeurs annoncées par les revendeurs, elles varient un peu selon l'année de fabrication.</div></div>
     ${c.purchase ? `<div class="card sm">Achetée il y a <b>${Math.max(0, Math.round(ddiff(c.purchase, today()) / 30.4))} mois</b>.</div>` : ''}`;
