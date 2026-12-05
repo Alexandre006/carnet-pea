@@ -336,20 +336,32 @@ const ASSEMBLIES = {
 
 export const ASSEMBLY_LIST = ['ensemble', 'roue', 'frein', 'pliage', 'deck'];
 export const titleOf = k => ASSEMBLIES[k].title;
+/* nomenclature : liste numérotée des pièces d'un ensemble (repère, désignation, quantité) */
+export function nomenclature(k) {
+  const rows = [], idx = {};
+  ASSEMBLIES[k].build((name, obj, desc, guide) => {
+    if (!(name in idx)) { idx[name] = rows.length; rows.push({ n: rows.length + 1, name, qty: 0, desc, guide }); }
+    rows[idx[name]].qty++;
+    obj.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); });
+    return obj;
+  });
+  return rows;
+}
 
 /* ---------- visionneuse ---------- */
 let current = null;
-export function open3D(key = 'ensemble', hooks = {}) {
+export function open3D(key = 'ensemble', hooks = {}, opts = {}) {
   close3D();
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const root = document.createElement('div'); root.className = 'v3d'; root.id = 'v3d';
   root.innerHTML = `
-    <div class="v3d-top"><button class="v3d-x" aria-label="Fermer">✕</button><div class="v3d-title"></div><button class="v3d-reset">Recentrer</button></div>
+    <div class="v3d-top"><button class="v3d-x" aria-label="Fermer">✕</button><div class="v3d-title"></div><button class="v3d-plan">📐 Plan</button><button class="v3d-reset">⟲</button></div>
     <div class="v3d-tabs">${ASSEMBLY_LIST.map(k => `<button data-k="${k}">${ASSEMBLIES[k].title}</button>`).join('')}</div>
-    <div class="v3d-canvas"></div>
+    <div class="v3d-canvas"><div class="v3d-labels"></div></div>
     <div class="v3d-info" hidden></div>
     <div class="v3d-bottom"><div class="v3d-steptxt"></div>
       <div class="v3d-ctl"><button class="v3d-prev">‹</button><div class="v3d-count"></div><button class="v3d-next">›</button><button class="v3d-all">Tout éclater</button></div>
+      <div class="v3d-nom" hidden></div>
       <div class="v3d-hint">Un doigt : tourner · deux doigts : zoom et déplacement · touche une pièce pour l'identifier</div></div>`;
   document.body.appendChild(root); document.body.style.overflow = 'hidden';
   const host = root.querySelector('.v3d-canvas');
@@ -370,12 +382,40 @@ export function open3D(key = 'ensemble', hooks = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = .12;
 
-  const st = { key, step: 0, parts: [], model: null, sel: null, fitBox: null };
+  const st = { key, step: 0, parts: [], model: null, sel: null, fitBox: null, plan: !!opts.plan, nums: [] };
+  const lineMat = new THREE.LineBasicMaterial({ color: dark ? 0xd8dbe0 : 0x1d1f23 });
+  const labels = root.querySelector('.v3d-labels');
+  function applyPlan(on) {
+    st.parts.forEach(p => p.obj.traverse(o => {
+      if (!o.isMesh || o.isLineSegments) return;
+      if (on && !o.userData.m0) {
+        o.userData.m0 = o.material;
+        o.material = new THREE.MeshBasicMaterial({ color: dark ? 0x1c1d21 : 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, toneMapped: false });
+        if (!o.isInstancedMesh) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), lineMat); e.raycast = () => {}; o.add(e); o.userData.edges = e; }
+      } else if (!on && o.userData.m0) {
+        o.material.dispose(); o.material = o.userData.m0; o.userData.m0 = null;
+        if (o.userData.edges) { o.remove(o.userData.edges); o.userData.edges.geometry.dispose(); o.userData.edges = null; }
+      }
+    }));
+    renderer.setClearColor(on ? (dark ? 0x111214 : 0xffffff) : (dark ? 0x111214 : 0xeef0f3));
+    ground.visible = !on;
+    root.querySelector('.v3d-plan').classList.toggle('on', on);
+    labels.hidden = !on;
+    const nom = root.querySelector('.v3d-nom'); nom.hidden = !on;
+    root.querySelector('.v3d-hint').hidden = on;
+    if (on) {
+      labels.innerHTML = `<svg class="v3d-leads"></svg>` + st.nums.map(r => `<div class="v3d-lb" data-n="${r.n}">${r.n}</div>`).join('');
+      st.lpos = null;
+      nom.innerHTML = st.nums.map(r => `<div class="v3d-nr" data-n="${r.n}"><b>${r.n}</b><span>${r.name}</span><i>×${r.qty}</i></div>`).join('');
+      nom.querySelectorAll('.v3d-nr').forEach(el => el.onclick = () => showInfo(st.nums[+el.dataset.n - 1].part));
+    }
+    paint();
+  }
   function resize() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
   function load(k) {
     st.key = k; st.step = 0; st.sel = null; st.parts = [];
-    if (st.model) { scene.remove(st.model); st.model.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }
+    if (st.model) { scene.remove(st.model); st.model.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material !== lineMat && o.material.dispose(); o.userData.m0 && o.userData.m0.dispose(); }); }
     const model = new THREE.Group(); st.model = model;
     const A = ASSEMBLIES[k];
     A.build((name, obj, desc, guide, keys) => {
@@ -385,6 +425,8 @@ export function open3D(key = 'ensemble', hooks = {}) {
       st.parts.push(p); return obj;
     });
     st.parts.forEach(p => { p.base = p.obj.position.clone(); });
+    st.nums = []; const seen = {};
+    st.parts.forEach(p => { if (!(p.name in seen)) { seen[p.name] = st.nums.length; st.nums.push({ n: st.nums.length + 1, name: p.name, qty: 0, part: p }); } st.nums[seen[p.name]].qty++; p.num = seen[p.name] + 1; });
     scene.add(model);
     // cadrage sur l'ensemble éclaté + monté
     const b = new THREE.Box3().setFromObject(model);
@@ -397,7 +439,9 @@ export function open3D(key = 'ensemble', hooks = {}) {
     fit();
     root.querySelector('.v3d-title').textContent = A.title;
     root.querySelectorAll('.v3d-tabs button').forEach(bt => bt.classList.toggle('on', bt.dataset.k === k));
-    showInfo(null); updStep(true);
+    applyPlan(st.plan); showInfo(null);
+    if (opts.exploded) { st.step = A.steps.length - 1; opts.exploded = false; }
+    updStep(true);
   }
   function fit() {
     const b = st.fitBox, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
@@ -415,6 +459,12 @@ export function open3D(key = 'ensemble', hooks = {}) {
     paint();
   }
   function paint() {
+    if (st.plan) {
+      st.parts.forEach(p => p.obj.traverse(o => { if (o.isMesh && o.userData.m0) o.material.color.setHex(p === st.sel ? 0xffb08a : p.active ? (dark ? 0x4a2a1c : 0xffe3d6) : (dark ? 0x1c1d21 : 0xffffff)); }));
+      labels.querySelectorAll('.v3d-lb').forEach(l => l.classList.toggle('sel', !!st.sel && +l.dataset.n === st.sel.num));
+      root.querySelectorAll('.v3d-nr').forEach(l => l.classList.toggle('sel', !!st.sel && +l.dataset.n === st.sel.num));
+      return;
+    }
     st.parts.forEach(p => p.mats.forEach(m => { if (m.userData.e0 == null) { m.userData.e0 = m.emissive.getHex(); m.userData.i0 = m.emissiveIntensity; m.userData.map0 = m.emissiveMap; } const on = p === st.sel || p.active; m.emissive.setHex(p === st.sel ? 0xe2541c : p.active ? 0x7a2a08 : m.userData.e0); m.emissiveIntensity = p === st.sel ? .65 : p.active ? .45 : m.userData.i0; if (m.emissiveMap !== (on ? null : m.userData.map0)) { m.emissiveMap = on ? null : m.userData.map0; m.needsUpdate = true; } }));
   }
   function showInfo(p) {
@@ -422,7 +472,7 @@ export function open3D(key = 'ensemble', hooks = {}) {
     const box = root.querySelector('.v3d-info');
     if (!p) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<div class="v3d-iname">${p.name}</div>${p.desc ? `<div class="v3d-idesc">${p.desc}</div>` : ''}${p.guide && hooks.openGuide ? `<button class="v3d-ig">Ouvrir la fiche ›</button>` : ''}`;
+    box.innerHTML = `<div class="v3d-iname">${st.plan ? `<span class="v3d-num">${p.num}</span> ` : ''}${p.name}</div>${p.desc ? `<div class="v3d-idesc">${p.desc}</div>` : ''}${p.guide && hooks.openGuide ? `<button class="v3d-ig">Ouvrir la fiche ›</button>` : ''}`;
     const g = box.querySelector('.v3d-ig'); if (g) g.onclick = () => { const id = p.guide; close3D(); hooks.openGuide(id); };
   }
   // sélection au toucher (sans glisser)
@@ -438,6 +488,7 @@ export function open3D(key = 'ensemble', hooks = {}) {
   });
   root.querySelector('.v3d-x').onclick = () => close3D();
   root.querySelector('.v3d-reset').onclick = () => fit();
+  root.querySelector('.v3d-plan').onclick = () => { st.plan = !st.plan; applyPlan(st.plan); };
   root.querySelector('.v3d-prev').onclick = () => { if (st.step > 0) { st.step--; updStep(); } };
   root.querySelector('.v3d-next').onclick = () => { if (st.step < ASSEMBLIES[st.key].steps.length - 1) { st.step++; updStep(); } };
   root.querySelector('.v3d-all').onclick = () => { const n = ASSEMBLIES[st.key].steps.length - 1; st.step = st.step === n ? 0 : n; updStep(); };
@@ -448,6 +499,22 @@ export function open3D(key = 'ensemble', hooks = {}) {
   renderer.setAnimationLoop(() => {
     st.parts.forEach(p => { if (p.target) p.obj.position.lerp(p.target, .14); });
     controls.update(); renderer.render(scene, camera);
+    if (st.plan) {
+      const w = host.clientWidth, h = host.clientHeight, v = new THREE.Vector3(), bx = new THREE.Box3();
+      const els = labels.querySelectorAll('.v3d-lb'), svgL = labels.querySelector('.v3d-leads');
+      const A = st.nums.map(r => { bx.setFromObject(r.part.obj); bx.getCenter(v); v.project(camera); return v.z > 1 ? null : [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; });
+      const vis = A.filter(Boolean); if (!vis.length) return;
+      const cx = vis.reduce((t, a) => t + a[0], 0) / vis.length, cy = vis.reduce((t, a) => t + a[1], 0) / vis.length;
+      const L = A.map(a => { if (!a) return null; let dx = a[0] - cx, dy = a[1] - cy; const d = Math.hypot(dx, dy) || 1; return [a[0] + dx / d * 46, a[1] + dy / d * 46]; });
+      for (let it = 0; it < 10; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j]; if (!a || !b) continue; let dx = b[0] - a[0], dy = b[1] - a[1]; const d = Math.hypot(dx, dy) || .01;
+        if (d < 26) { const k = (26 - d) / 2 / d; a[0] -= dx * k; a[1] -= dy * k; b[0] += dx * k; b[1] += dy * k; }
+      }
+      const prev = st.lpos; st.lpos = L.map((l, i) => { if (!l) return null; l[0] = Math.min(w - 13, Math.max(13, l[0])); l[1] = Math.min(h - 13, Math.max(13, l[1])); const p = prev && prev[i]; return p ? [p[0] * .75 + l[0] * .25, p[1] * .75 + l[1] * .25] : l; });
+      let lines = '';
+      st.lpos.forEach((l, i) => { const el = els[i]; if (!el) return; if (!l) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${l[0] - 11}px, ${l[1] - 11}px)`; lines += `<line x1="${A[i][0]}" y1="${A[i][1]}" x2="${l[0]}" y2="${l[1]}"/><circle cx="${A[i][0]}" cy="${A[i][1]}" r="2"/>`; });
+      svgL.innerHTML = lines;
+    }
   });
   current = { root, renderer, ro, controls, scene };
 }
